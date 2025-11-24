@@ -98,6 +98,19 @@ TEST_CASE("nameof")
         }
     }
 
+    SECTION("exception cases")
+    {
+        // Test that void type throws an exception
+        REQUIRE_THROWS_AS(nameof<void>(), std::invalid_argument);
+        
+        // Test that void* type throws an exception
+        REQUIRE_THROWS_AS(nameof<void*>(), std::invalid_argument);
+        
+        // Test that incomplete type throws an exception
+        struct IncompleteType;
+        REQUIRE_THROWS_AS(nameof<IncompleteType>(), std::invalid_argument);
+    }
+
     SECTION("with custom ctti_nameof()")
     {
         SECTION("intrusive customize")

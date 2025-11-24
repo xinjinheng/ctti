@@ -98,6 +98,23 @@ TEST_CASE("serialization")
         auto json = nlohmann::json::parse(R"({"a":42,"b":"42","c":"A","d":{"a":[1,2,3,4],"b":[[1,"B"],[0,"A"]],"c":[[1,2],[3,4]]}})");
         Foo foo2;
         ctti::serialization::deserialize(ctti::serialization::json_reader(json), foo2);
+    }
+
+    SECTION("exception cases")
+    {
+        // Test that type mismatch throws an exception
+        auto json = nlohmann::json::parse(R"({"a":"not an integer","b":"42","c":"A","d":{"a":[1,2,3,4],"b":[[1,"B"],[0,"A"]],"c":[[1,2],[3,4]]}})");
+        Foo foo2;
+        REQUIRE_THROWS_AS(ctti::serialization::deserialize(ctti::serialization::json_reader(json), foo2), std::domain_error);
+        
+        // Test that missing required field throws an exception
+        json = nlohmann::json::parse(R"({"b":"42","c":"A","d":{"a":[1,2,3,4],"b":[[1,"B"],[0,"A"]],"c":[[1,2],[3,4]]}})");
+        REQUIRE_THROWS_AS(ctti::serialization::deserialize(ctti::serialization::json_reader(json), foo2), std::domain_error);
+        
+        // Test that invalid enum value throws an exception
+        json = nlohmann::json::parse(R"({"a":42,"b":"42","c":"InvalidEnumValue","d":{"a":[1,2,3,4],"b":[[1,"B"],[0,"A"]],"c":[[1,2],[3,4]]}})");
+        REQUIRE_THROWS_AS(ctti::serialization::deserialize(ctti::serialization::json_reader(json), foo2), std::domain_error);
+    }
         REQUIRE(foo2.a == 42);
         REQUIRE(foo2.b == "42");
         REQUIRE(foo2.c == Foo::Enum::A);

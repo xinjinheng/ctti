@@ -2,6 +2,7 @@
 #define CTTI_MAP_HPP
 
 #include <ctti/symbol.hpp>
+#include <stdexcept>
 
 namespace ctti
 {
@@ -13,6 +14,15 @@ struct default_symbol_mapping_function
     template<typename Source, typename SourceSymbol, typename Sink, typename SinkSymbol>
     void operator()(const Source& source, SourceSymbol, Sink& sink, SinkSymbol) const
     {
+        // Check if member pointers are valid
+        auto source_member = SourceSymbol::template get_member<Source>();
+        auto sink_member = SinkSymbol::template get_member<Sink>();
+        
+        if (source_member == nullptr || sink_member == nullptr)
+        {
+            throw std::invalid_argument("ctti::map: invalid member pointer");
+        }
+        
         ctti::set_member_value<SinkSymbol>(sink, ctti::get_member_value<SourceSymbol>(source));
     }
 };
