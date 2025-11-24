@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <array>
 #include <tuple>
+#include <stdexcept>
 
 namespace ctti
 {
@@ -486,7 +487,26 @@ struct json_reader
     template<typename T>
     ctti::meta::enable_if_t<!ctti::has_model<T>::value> value(T& value)
     {
-        value = _current_object->get<T>();
+        try
+        {
+            value = _current_object->get<T>();
+        }
+        catch(const nlohmann::json::type_error& e)
+        {
+            CTTI_THROW(std::domain_error, std::string("ctti::serialization: type mismatch when deserializing JSON value - ") + e.what());
+        }
+        catch(const nlohmann::json::parse_error& e)
+        {
+            CTTI_THROW(std::domain_error, std::string("ctti::serialization: parse error when deserializing JSON value - ") + e.what());
+        }
+        catch(const nlohmann::json::out_of_range& e)
+        {
+            CTTI_THROW(std::domain_error, std::string("ctti::serialization: out of range when deserializing JSON value - ") + e.what());
+        }
+        catch(const nlohmann::json::other_error& e)
+        {
+            CTTI_THROW(std::domain_error, std::string("ctti::serialization: other error when deserializing JSON value - ") + e.what());
+        }
     }
 
     template<typename T, typename Function>
@@ -511,8 +531,27 @@ struct json_reader
     template<typename T>
     ctti::meta::enable_if_t<!ctti::has_model<T>::value> value(const std::string& name, T& value)
     {
-        auto subobject = (*_current_object)[name];
-        value = subobject.get<T>();
+        try
+        {
+            auto subobject = (*_current_object)[name];
+            value = subobject.get<T>();
+        }
+        catch(const nlohmann::json::type_error& e)
+        {
+            CTTI_THROW(std::domain_error, std::string("ctti::serialization: type mismatch when deserializing JSON value '") + name + "' - " + e.what());
+        }
+        catch(const nlohmann::json::parse_error& e)
+        {
+            CTTI_THROW(std::domain_error, std::string("ctti::serialization: parse error when deserializing JSON value '") + name + "' - " + e.what());
+        }
+        catch(const nlohmann::json::out_of_range& e)
+        {
+            CTTI_THROW(std::domain_error, std::string("ctti::serialization: out of range when deserializing JSON value '") + name + "' - " + e.what());
+        }
+        catch(const nlohmann::json::other_error& e)
+        {
+            CTTI_THROW(std::domain_error, std::string("ctti::serialization: other error when deserializing JSON value '") + name + "' - " + e.what());
+        }
     }
 
     template<typename Key, typename Value, typename Hash>

@@ -5,9 +5,12 @@
 #include <ctti/detail/name_filters.hpp>
 #include <ctti/detail/meta.hpp>
 #include <ctti/detail/language_features.hpp>
+#include <ctti/detail/error.hpp>
 #include <ctti/type_tag.hpp>
 #include <ctti/static_value.hpp>
 #include <type_traits>
+#include <stdexcept>
+#include <cstdint>
 #include <cstdint>
 
 namespace ctti
@@ -104,7 +107,26 @@ struct nameof_impl<ctti::static_value<T, Value>, void>
 template<typename T>
 constexpr ctti::detail::cstring ctti_nameof(ctti::type_tag<T>)
 {
-    return ctti::detail::nameof_impl<T>::apply();
+    static_assert(!std::is_void<T>::value, "ctti::nameof: void type is not supported");
+    static_assert(!std::is_incomplete_type<T>::value, "ctti::nameof: incomplete type is not supported");
+    static_assert(!std::is_pointer<T>::value || !std::is_void<typename std::remove_pointer<T>::type>::value, "ctti::nameof: void pointer type is not supported");
+    
+    if (std::is_void<T>::value)
+    {
+        CTTI_THROW(std::invalid_argument, "ctti::nameof: void type is not supported");
+    }
+    if (std::is_incomplete_type<T>::value)
+    {
+        CTTI_THROW(std::invalid_argument, "ctti::nameof: incomplete type is not supported");
+    }
+    if (std::is_pointer<T>::value && std::is_void<typename std::remove_pointer<T>::type>::value)
+    {
+        CTTI_THROW(std::invalid_argument, "ctti::nameof: void pointer type is not supported");
+    }
+    
+    auto name = ctti::detail::nameof_impl<T>::apply();
+    CTTI_LOG_DEBUG("ctti::nameof for type ", typeid(T).name(), " resolved to: ", name);
+    return name;
 }
 
 template<typename T, T Value>
