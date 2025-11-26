@@ -8,6 +8,7 @@
 #include <functional>
 #include "detail/hash.hpp"
 #include "detail/cstring.hpp"
+#include "detail/error.hpp"
 #include "nameof.hpp"
 
 #ifdef CTTI_DEBUG_ID_FUNCTIONS
@@ -121,13 +122,18 @@ namespace ctti
         template<typename T>
 	CTTI_CONSTEXPR_ID ctti::type_id_t type_id()
         {
-            return { ctti::nameof<T>() };
+            auto name = ctti::nameof<T>();
+            CTTI_LOG_DEBUG("type_id() for type '" + name.str() + "' generated");
+            return { name };
         }
 
         template<typename T>
         CTTI_CONSTEXPR_ID ctti::unnamed_type_id_t unnamed_type_id()
         {
-            return { id_from_name(ctti::nameof<T>()) };
+            auto name = ctti::nameof<T>();
+            auto hash = id_from_name(name);
+            CTTI_LOG_DEBUG("unnamed_type_id() for type '" + name.str() + "' generated with hash 0x" + std::to_string(hash));
+            return { hash };
         }
     }
 
@@ -148,6 +154,14 @@ namespace ctti
     template<typename T>
     constexpr type_id_t type_id()
     {
+        // Check for void pointer type
+        static_assert(!std::is_void<typename std::remove_pointer<T>::type>::value || !std::is_pointer<T>::value, 
+                      "CTTI: type_id() does not support void pointer types");
+        
+        // Check for incomplete type
+        static_assert(std::is_complete<T>::value, 
+                      "CTTI: type_id() does not support incomplete types");
+        
         return detail::type_id<T>();
     }
 
@@ -168,6 +182,14 @@ namespace ctti
     template<typename T>
     constexpr unnamed_type_id_t unnamed_type_id()
     {
+        // Check for void pointer type
+        static_assert(!std::is_void<typename std::remove_pointer<T>::type>::value || !std::is_pointer<T>::value, 
+                      "CTTI: unnamed_type_id() does not support void pointer types");
+        
+        // Check for incomplete type
+        static_assert(std::is_complete<T>::value, 
+                      "CTTI: unnamed_type_id() does not support incomplete types");
+        
         return detail::unnamed_type_id<T>();
     }
 
