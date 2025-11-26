@@ -209,7 +209,9 @@ template<typename Symbol, typename T, typename... Args>
 constexpr const typename Symbol::template value_type<T>& get_member_value(const T& object, Args&&... args)
 {
     static_assert(Symbol::template is_member_of<T>(), "not a member of the class");
-    return ctti::detail::member_traits_get(object, Symbol::template get_member<T>(), std::forward<Args>(args)...);
+    constexpr auto member = Symbol::template get_member<T>();
+    static_assert(member != nullptr, "member pointer cannot be null");
+    return ctti::detail::member_traits_get(object, member, std::forward<Args>(args)...);
 }
 
 template<typename Symbol, typename T, typename... Args>
@@ -217,7 +219,9 @@ typename Symbol::template value_type<T>&
 get_member_value(T& object, Args&&... args)
 {
     static_assert(Symbol::template is_member_of<T>(), "not a member of the class");
-    return ctti::detail::member_traits_get(object, Symbol::template get_member<T>(), std::forward<Args>(args)...);
+    constexpr auto member = Symbol::template get_member<T>();
+    static_assert(member != nullptr, "member pointer cannot be null");
+    return ctti::detail::member_traits_get(object, member, std::forward<Args>(args)...);
 }
 
 template<typename Symbol, typename T, typename... Args>
@@ -231,7 +235,9 @@ template<typename Symbol, typename T, typename... Args>
 void set_member_value(T& object, Args&&... args)
 {
     static_assert(Symbol::template is_member_of<T>(), "not a member of the class");
-    ctti::detail::member_traits_set(object, Symbol::template get_member<T>(), std::forward<Args>(args)...);
+    constexpr auto member = Symbol::template get_member<T>();
+    static_assert(member != nullptr, "member pointer cannot be null");
+    ctti::detail::member_traits_set(object, member, std::forward<Args>(args)...);
 }
 
 }

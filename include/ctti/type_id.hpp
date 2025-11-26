@@ -8,6 +8,7 @@
 #include <functional>
 #include "detail/hash.hpp"
 #include "detail/cstring.hpp"
+#include "detail/error.hpp"
 #include "nameof.hpp"
 
 #ifdef CTTI_DEBUG_ID_FUNCTIONS
@@ -121,13 +122,18 @@ namespace ctti
         template<typename T>
 	CTTI_CONSTEXPR_ID ctti::type_id_t type_id()
         {
-            return { ctti::nameof<T>() };
+            auto name = ctti::nameof<T>();
+            CTTI_LOG_DEBUG("type_id() for type: " << name.cppstring());
+            return { name };
         }
 
         template<typename T>
         CTTI_CONSTEXPR_ID ctti::unnamed_type_id_t unnamed_type_id()
         {
-            return { id_from_name(ctti::nameof<T>()) };
+            auto name = ctti::nameof<T>();
+            auto hash = id_from_name(name);
+            CTTI_LOG_DEBUG("unnamed_type_id() for type: " << name.cppstring() << ", hash: " << hash);
+            return { hash };
         }
     }
 
@@ -148,6 +154,7 @@ namespace ctti
     template<typename T>
     constexpr type_id_t type_id()
     {
+        static_assert(std::is_complete<T>::value, "type_id() cannot be called for incomplete type");
         return detail::type_id<T>();
     }
 
@@ -168,6 +175,7 @@ namespace ctti
     template<typename T>
     constexpr unnamed_type_id_t unnamed_type_id()
     {
+        static_assert(std::is_complete<T>::value, "unnamed_type_id() cannot be called for incomplete type");
         return detail::unnamed_type_id<T>();
     }
 
