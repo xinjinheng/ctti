@@ -4,6 +4,7 @@
 #include <ctti/symbol.hpp>
 #include <ctti/model.hpp>
 #include <ctti/detail/nlohmann_json.hpp>
+#include "detail/exception.hpp"
 #include <vector>
 #include <unordered_map>
 #include <array>
@@ -486,7 +487,16 @@ struct json_reader
     template<typename T>
     ctti::meta::enable_if_t<!ctti::has_model<T>::value> value(T& value)
     {
-        value = _current_object->get<T>();
+        try
+        {
+            value = _current_object->get<T>();
+        }
+        catch(const nlohmann::json::exception& e)
+        {
+            CTTI_THROW_DOMAIN_ERROR(
+                "Serialization type mismatch: " << e.what()
+            );
+        }
     }
 
     template<typename T, typename Function>
@@ -511,8 +521,17 @@ struct json_reader
     template<typename T>
     ctti::meta::enable_if_t<!ctti::has_model<T>::value> value(const std::string& name, T& value)
     {
-        auto subobject = (*_current_object)[name];
-        value = subobject.get<T>();
+        try
+        {
+            auto subobject = (*_current_object)[name];
+            value = subobject.get<T>();
+        }
+        catch(const nlohmann::json::exception& e)
+        {
+            CTTI_THROW_DOMAIN_ERROR(
+                "Serialization type mismatch for field '" << name << "': " << e.what()
+            );
+        }
     }
 
     template<typename Key, typename Value, typename Hash>

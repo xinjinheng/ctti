@@ -5,6 +5,7 @@
 #include <ctti/detail/name_filters.hpp>
 #include <ctti/detail/meta.hpp>
 #include <ctti/detail/language_features.hpp>
+#include <ctti/detail/error.hpp>
 #include <ctti/type_tag.hpp>
 #include <ctti/static_value.hpp>
 #include <type_traits>
@@ -57,15 +58,18 @@ namespace detail
 template<typename T>
 struct another_level_of_indirection {};
 
-template<typename T, typename = void>
+template<typename T>
 struct nameof_impl
 {
     static constexpr ctti::detail::cstring apply()
     {
-        return ctti::detail::filter_typename_prefix(ctti::pretty_function::type<T>().pad(
+        auto pretty_name = ctti::pretty_function::type<T>();
+        auto filtered_name = ctti::detail::filter_typename_prefix(pretty_name.pad(
             CTTI_TYPE_PRETTY_FUNCTION_LEFT,
             CTTI_TYPE_PRETTY_FUNCTION_RIGHT
         ));
+        CTTI_LOG_DEBUG("nameof_impl::apply() for type: " << filtered_name.cppstring() << ", pretty name: " << pretty_name.cppstring());
+        return filtered_name;
     }
 };
 
@@ -116,6 +120,8 @@ constexpr ctti::detail::cstring ctti_nameof(ctti::static_value<T, Value>)
 template<typename T>
 constexpr ctti::detail::cstring nameof()
 {
+    static_assert(!std::is_void<T>::value, "nameof() cannot be called for void type");
+    static_assert(std::is_complete<T>::value, "nameof() cannot be called for incomplete type");
     using namespace ctti;
     return ctti_nameof(ctti::type_tag<T>());
 }
@@ -123,6 +129,8 @@ constexpr ctti::detail::cstring nameof()
 template<typename T, T Value>
 constexpr ctti::detail::cstring nameof()
 {
+    static_assert(!std::is_void<T>::value, "nameof() cannot be called for void type");
+    static_assert(std::is_complete<T>::value, "nameof() cannot be called for incomplete type");
     using namespace ctti;
     return ctti_nameof(ctti::static_value<T, Value>());
 }

@@ -122,4 +122,20 @@ TEST_CASE("serialization")
         REQUIRE(foo2.d.b.at(Foo::Enum::B) == "B");
         REQUIRE(foo2.d.c == std::array<std::tuple<int, int>, 2>{ std::make_tuple(1, 2), std::make_tuple(3, 4)});
     }
+
+    SECTION("json reader type mismatch")
+    {
+        // Test type mismatch for int field
+        auto json = nlohmann::json::parse(R"({"a":"not an int","b":"42","c":"A","d":{"a":[1,2,3,4],"b":[["B","B"],["A","A"]],"c":[[1,2],[3,4]]}})");
+        Foo foo2;
+        REQUIRE_THROWS_AS(ctti::serialization::deserialize(ctti::serialization::json_reader(json), foo2), std::domain_error);
+
+        // Test type mismatch for string field
+        json = nlohmann::json::parse(R"({"a":42,"b":42,"c":"A","d":{"a":[1,2,3,4],"b":[["B","B"],["A","A"]],"c":[[1,2],[3,4]]}})");
+        REQUIRE_THROWS_AS(ctti::serialization::deserialize(ctti::serialization::json_reader(json), foo2), std::domain_error);
+
+        // Test type mismatch for enum field
+        json = nlohmann::json::parse(R"({"a":42,"b":"42","c":42,"d":{"a":[1,2,3,4],"b":[["B","B"],["A","A"]],"c":[[1,2],[3,4]]}})");
+        REQUIRE_THROWS_AS(ctti::serialization::deserialize(ctti::serialization::json_reader(json), foo2), std::domain_error);
+    }
 }
