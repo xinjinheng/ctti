@@ -5,6 +5,7 @@
 #include "algorithm.hpp"
 #include <ostream>
 #include <string>
+#include <stdexcept>
 
 namespace ctti
 {
@@ -23,11 +24,21 @@ public:
     constexpr cstring(const char* begin, std::size_t length) :
         _str{begin},
         _length{length}
-    {}
+    {
+        if (!begin)
+        {
+            throw std::invalid_argument("cstring: null pointer passed to constructor");
+        }
+    }
 
     constexpr cstring(const char* begin, const char* end) :
         cstring{begin, static_cast<std::size_t>(end - begin)}
-    {}
+    {
+        if (!end)
+        {
+            throw std::invalid_argument("cstring: null end pointer passed to constructor");
+        }
+    }
 
     constexpr cstring(const char* begin) :
         cstring{begin, length(begin)}
@@ -35,6 +46,10 @@ public:
 
     static constexpr std::size_t length(const char* str)
     {
+        if (!str)
+        {
+            throw std::invalid_argument("cstring: null pointer passed to length()");
+        }
         return *str ? 1 + length(str + 1) : 0;
     }
 
@@ -50,6 +65,10 @@ public:
 
     constexpr hash_t hash() const
     {
+        if (!_str)
+        {
+            return 0; // Return safe default hash for null string
+        }
         return fnv1a_hash(length(), begin());
     }
 
@@ -75,21 +94,57 @@ public:
 
     constexpr char operator[](std::size_t i) const
     {
+        if (!_str)
+        {
+            throw std::invalid_argument("cstring: operator[] called on null string");
+        }
+        if (i >= _length)
+        {
+            throw std::out_of_range("cstring: operator[] index out of range");
+        }
         return _str[i];
     }
 
     constexpr const char* operator()(std::size_t i) const
     {
+        if (!_str)
+        {
+            throw std::invalid_argument("cstring: operator() called on null string");
+        }
+        if (i >= _length)
+        {
+            throw std::out_of_range("cstring: operator() index out of range");
+        }
         return _str + i;
     }
 
     constexpr cstring operator()(std::size_t begin, std::size_t end) const
     {
+        if (!_str)
+        {
+            throw std::invalid_argument("cstring: operator() called on null string");
+        }
+        if (begin > end)
+        {
+            throw std::invalid_argument("cstring: begin index greater than end index");
+        }
+        if (end > _length)
+        {
+            throw std::out_of_range("cstring: end index out of range");
+        }
         return {_str + begin, _str + end};
     }
 
     constexpr cstring pad(std::size_t begin_offset, std::size_t end_offset) const
     {
+        if (begin_offset > _length)
+        {
+            throw std::out_of_range("cstring: begin_offset out of range");
+        }
+        if (end_offset > _length - begin_offset)
+        {
+            throw std::out_of_range("cstring: end_offset out of range");
+        }
         return operator()(begin_offset, size() - end_offset);
     }
 

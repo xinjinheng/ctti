@@ -5,6 +5,7 @@
 #include <ctti/detail/name_filters.hpp>
 #include <ctti/detail/meta.hpp>
 #include <ctti/detail/language_features.hpp>
+#include <ctti/detail/error.hpp>
 #include <ctti/type_tag.hpp>
 #include <ctti/static_value.hpp>
 #include <type_traits>
@@ -117,6 +118,18 @@ template<typename T>
 constexpr ctti::detail::cstring nameof()
 {
     using namespace ctti;
+    
+    // Check for void pointer type
+    static_assert(!std::is_void<typename std::remove_pointer<T>::type>::value || !std::is_pointer<T>::value, 
+                  "CTTI: nameof() does not support void pointer types");
+    
+    // Check for incomplete type
+    static_assert(std::is_complete<T>::value, 
+                  "CTTI: nameof() does not support incomplete types");
+    
+    // Run compiler feature check
+    detail::check_compiler_features();
+    
     return ctti_nameof(ctti::type_tag<T>());
 }
 
@@ -124,6 +137,14 @@ template<typename T, T Value>
 constexpr ctti::detail::cstring nameof()
 {
     using namespace ctti;
+    
+    // Check for void pointer type
+    static_assert(!std::is_void<typename std::remove_pointer<T>::type>::value || !std::is_pointer<T>::value, 
+                  "CTTI: nameof() does not support void pointer values");
+    
+    // Run compiler feature check
+    detail::check_compiler_features();
+    
     return ctti_nameof(ctti::static_value<T, Value>());
 }
 
